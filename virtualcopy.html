@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Virtual Art Gallery</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #f2f2f2;
+      overflow-x: hidden;
+    }
+
+    header {
+      background: linear-gradient(to bottom, rgba(0, 0, 0, 0.6), rgba(0,0,0,0.8)),
+                  url('https://images.unsplash.com/photo-1504198453319-5ce911bafcde?auto=format&fit=crop&w=1470&q=80') no-repeat center/cover;
+      color: #fff;
+      padding: 3rem 1rem;
+      text-align: center;
+      position: relative;
+      font-family: 'Georgia', serif;
+    }
+
+    header h1 {
+      font-size: 3rem;
+      margin: 0;
+      letter-spacing: 2px;
+      animation: fadeInDown 1s ease;
+    }
+
+    header p {
+      font-size: 1.2rem;
+      opacity: 0.9;
+      margin-top: 0.5rem;
+      animation: fadeInUp 1.2s ease;
+    }
+
+    @keyframes fadeInDown {
+      from { opacity: 0; transform: translateY(-20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeInUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .gallery-wrapper {
+      overflow: hidden;
+      padding: 1rem;
+      touch-action: pan-y;
+    }
+
+    .gallery-container {
+      display: flex;
+      gap: 1rem;
+      transition: transform 0.2s ease-out;
+      will-change: transform;
+    }
+
+    .art-card {
+      flex: 0 0 25%;
+      background-color: white;
+      border-radius: 10px;
+      overflow: hidden;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      transition: transform 0.2s, box-shadow 0.2s, opacity 0.3s;
+      transform-style: preserve-3d;
+      position: relative;
+    }
+
+    .art-card:hover {
+      box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+    }
+
+    .art-card img {
+      width: 100%;
+      height: 250px;
+      object-fit: cover;
+      cursor: pointer;
+    }
+
+    .art-card .description {
+      padding: 1rem;
+    }
+
+    .actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      padding: 0 1rem 1rem;
+    }
+
+    .action-btn {
+      font-size: 1.4rem;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.2s;
+    }
+
+    .action-btn:hover {
+      transform: scale(1.2);
+    }
+
+    .fullscreen-overlay {
+      opacity: 0;
+      pointer-events: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      background: rgba(0, 0, 0, 0.9);
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      transition: opacity 0.3s ease;
+      display: none;
+    }
+
+    .fullscreen-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+      display: flex;
+    }
+
+    .fullscreen-overlay img {
+      max-width: 90vw;
+      max-height: 90vh;
+      border: 4px solid white;
+      border-radius: 8px;
+      box-shadow: 0 0 20px rgba(255,255,255,0.3);
+      cursor: pointer;
+    }
+
+    footer {
+      background-color: #333;
+      color: white;
+      text-align: center;
+      padding: 1rem;
+      margin-top: 2rem;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: #4CAF50;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 5px;
+      font-size: 1rem;
+      box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease, bottom 0.3s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      bottom: 40px;
+      pointer-events: auto;
+    }
+
+    @media (max-width: 1024px) {
+      .art-card {
+        flex: 0 0 33.33%;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .art-card {
+        flex: 0 0 50%;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .art-card {
+        flex: 0 0 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Virtual Art Gallery</h1>
+    <p>Explore and appreciate digital masterpieces</p>
+  </header>
+
+  <div style="text-align: center; margin: 1rem;">
+    <input
+      type="text"
+      id="searchBar"
+      placeholder="Search artworks..."
+      style="padding: 0.5rem 1rem; width: 250px; border-radius: 5px; border: 1px solid #ccc;"
+    />
+  </div>
+
+  <div style="text-align:center; margin: 1rem;">
+    <label>
+      <input type="checkbox" id="scrollToggle" checked />
+      Enable Mouse Scroll
+    </label>
+  </div>
+
+  <div style="text-align: center; margin: 2rem;">
+    <h3>Upload Your Artwork</h3>
+    <form id="uploadForm">
+      <input type="text" id="uploadTitle" placeholder="Enter title" style="padding: 0.5rem; margin-bottom: 1rem; width: 250px;" required />
+      <input type="file" id="uploadInput" accept="image/*" style="margin-bottom: 1rem;" required />
+      <button type="submit" style="padding: 0.5rem 1rem; background-color: #4CAF50; color: white; border: none; cursor: pointer;">
+        Upload Artwork
+      </button>
+    </form>
+  </div>
+
+  <div class="gallery-wrapper">
+    <div class="gallery-container" id="gallery"></div>
+  </div>
+
+  <div style="text-align: center; margin: 1rem;">
+    <button id="scrollLeft" style="font-size: 1.5rem; margin-right: 1rem;">⬅️</button>
+    <button id="scrollRight" style="font-size: 1.5rem;">➡️</button>
+  </div>
+
+  <div class="fullscreen-overlay" id="fullscreenOverlay">
+    <img id="fullscreenImg" src="" alt="Fullscreen Art" />
+  </div>
+
+  <footer>
+    &copy; 2025 Virtual Art Gallery. All rights reserved.
+  </footer>
+
+  <div class="toast" id="toast">🎉 Your art was successfully uploaded!</div>
+
+  <script>
+    const artworks = [
+      {
+        title: "Sunset Bliss",
+        img: "https://captainkimo.s3.amazonaws.com/wp-content/uploads/2023/07/06120127/x001x-Discovering-Tranquility-Sunset-Bliss-at-Pine-Glades-Natural-Area.jpg",
+        description: "A beautiful painting capturing the essence of a sunset."
+      },
+      {
+        title: "Forest Dream",
+        img: "https://th.bing.com/th/id/OIP.e9bddRwWhw_DmP0aK7b74QHaEK?rs=1&pid=ImgDetMain",
+        description: "An immersive journey into a mystic forest."
+      },
+      {
+        title: "Urban Chaos",
+        img: "https://static.vecteezy.com/system/resources/previews/029/784/592/non_2x/urban-artistic-chaos-digital-art-illustration-generative-ai-photo.jpeg",
+        description: "A dynamic urban landscape full of energy and movement."
+      },
+      {
+        title: "Ocean's Whisper",
+        img: "https://d3rf6j5nx5r04a.cloudfront.net/ktEkp8ZOxK-hF7l0CBOk_af_hZY=/product/b/7/3ecf349c251c45bea91f0bcc24e1b332_opt.jpg",
+        description: "Soothing hues representing ocean waves."
+      },
+      
+      {
+        title: "Galaxy Gate",
+        img: "https://th.bing.com/th/id/OIP.wEUCnvTh_e3w2fJLHre6sQHaEW?rs=1&pid=ImgDetMain",
+        description: "A gateway to the cosmos through vivid brushstrokes."
+      }
+    ];
+
+    const gallery = document.getElementById('gallery');
+    const scrollLeft = document.getElementById('scrollLeft');
+    const scrollRight = document.getElementById('scrollRight');
+    const scrollToggle = document.getElementById('scrollToggle');
+    const fullscreenOverlay = document.getElementById('fullscreenOverlay');
+    const fullscreenImg = document.getElementById('fullscreenImg');
+    const uploadForm = document.getElementById('uploadForm');
+    const uploadInput = document.getElementById('uploadInput');
+    const uploadTitle = document.getElementById('uploadTitle');
+    const toast = document.getElementById('toast');
+
+    let lastMouseX = 0; // To track previous mouse position for smoother movement
+    let isScrollingEnabled = true;
+
+    function renderGallery() {
+      gallery.innerHTML = '';
+      artworks.forEach(art => {
+        const artCard = document.createElement('div');
+        artCard.className = 'art-card';
+
+        const img = document.createElement('img');
+        img.src = art.img;
+        img.alt = art.title;
+        img.addEventListener('click', () => {
+          fullscreenImg.src = art.img;
+          fullscreenOverlay.style.display = 'flex';
+          requestAnimationFrame(() => fullscreenOverlay.classList.add('show'));
+        });
+
+        const description = document.createElement('div');
+        description.className = 'description';
+        description.innerHTML = `<h3>${art.title}</h3><p>${art.description}</p>`;
+
+        const actions = document.createElement('div');
+        actions.className = 'actions';
+
+        const likeBtn = document.createElement('span');
+        likeBtn.className = 'action-btn';
+        likeBtn.innerHTML = '🤍';
+        likeBtn.title = 'Like';
+        likeBtn.addEventListener('click', () => {
+          likeBtn.innerHTML = likeBtn.innerHTML === '🤍' ? '❤️' : '🤍';
+        });
+
+        const shareBtn = document.createElement('span');
+        shareBtn.className = 'action-btn';
+        shareBtn.innerHTML = '🔗';
+        shareBtn.title = 'Share';
+        shareBtn.addEventListener('click', () => {
+          navigator.clipboard.writeText(art.img).then(() => {
+            alert(`Image link copied to clipboard!`);
+          });
+        });
+
+        actions.appendChild(likeBtn);
+        actions.appendChild(shareBtn);
+
+        artCard.appendChild(img);
+        artCard.appendChild(description);
+        artCard.appendChild(actions);
+        gallery.appendChild(artCard);
+      });
+    }
+
+    function handleMouseMove(event) {
+      if (!isScrollingEnabled) return;
+
+      const deltaX = lastMouseX - event.clientX; // Reverse the direction
+      const currentTransform = gallery.style.transform ? parseInt(gallery.style.transform.split('(')[1].split('px')[0]) : 0;
+
+      gallery.style.transform = `translateX(${currentTransform + deltaX}px)`;
+      lastMouseX = event.clientX;
+    }
+
+    document.addEventListener('mousemove', handleMouseMove);
+
+    uploadForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!uploadInput.files[0] || !uploadTitle.value) {
+        alert("Please provide both image and title.");
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        artworks.push({
+          title: uploadTitle.value,
+          img: e.target.result,
+          description: "User uploaded artwork"
+        });
+        renderGallery();
+        uploadInput.value = '';
+        uploadTitle.value = '';
+
+        toast.classList.add('show');
+        setTimeout(() => {
+          toast.classList.remove('show');
+        }, 3000);
+      };
+      reader.readAsDataURL(uploadInput.files[0]);
+    });
+
+    fullscreenOverlay.addEventListener('click', () => {
+      fullscreenOverlay.classList.remove('show');
+      setTimeout(() => {
+        if (!fullscreenOverlay.classList.contains('show')) {
+          fullscreenOverlay.style.display = 'none';
+        }
+      }, 300);
+    });
+
+    renderGallery();
+  </script>
+</body>
+</html>
